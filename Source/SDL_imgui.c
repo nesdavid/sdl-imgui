@@ -78,6 +78,7 @@ typedef struct
 
 	//At least it should hold a couple of them
 	UITextEditEvent last_event;
+	char last_key_pressed[8];
 
 	Uint32 frame_count;
 	int last_ticks[2];
@@ -137,18 +138,22 @@ static float get_elapsed_millis()
 	return (gcontext.last_ticks[1] - gcontext.last_ticks[0]) / 1000.0f;
 }
 
-static size_t text_buffer_copy(const char* text)
+static char* find_insert_pos()
 {
-	size_t copied = SDL_utf8strlcpy(gcontext.text_buffer + gcontext.text_cursor_pos, text, BUFFER_MAX - gcontext.text_cursor_pos);
-	gcontext.text_cursor_pos += copied;
-	return copied;
+	const char* insert_pos = gcontext.text_buffer;
+	for (int i = 0; i < gcontext.text_cursor_pos - 1; ++i)
+	{
+		SDL_StepUTF8(&insert_pos, 0);
+	}
+
+	return insert_pos;
 }
 
 static bool event_callback(void* user_data, SDL_Event* ev)
 {
 	if (ev->type == SDL_EVENT_TEXT_INPUT || ev->type == SDL_EVENT_TEXT_EDITING)
 	{
-		text_buffer_copy(ev->text.text);
+		SDL_strlcpy(gcontext.last_key_pressed, ev->text.text, sizeof(gcontext.last_key_pressed));
 	}
 	else if (ev->type == SDL_EVENT_KEY_DOWN)
 	{
@@ -257,9 +262,11 @@ void IUI_PostTick()
 	gcontext.hovered_id = possible_hover_id;
 	gcursor.y = gcursor.x = 0;
 	gcontext.last_event = 0;
+	gcontext.last_key_pressed[0] = 0;
 
 	gcontext.last_ticks[0] = gcontext.last_ticks[1];
 	gcontext.last_ticks[1] = SDL_GetTicks();
+
 
 	SDL_memset(gcontext.scene_graph, 0, sizeof(gcontext.scene_graph));
 }
@@ -455,6 +462,16 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 			gcontext.text_cursor_blinking_timer += BLINKING_TIME;
 		}
 		
+		//TODO: Maybe add a real event and maybe add params to events?
+		if (gcontext.last_key_pressed[0])
+		{
+			gcontext.text_cursor_pos++;
+			const char* cursor_ptr = find_insert_pos();
+			int text_cursor = cursor_ptr - gcontext.text_buffer;
+			int copied = SDL_strlcpy(cursor_ptr, gcontext.last_key_pressed, size - text_cursor - 1);
+			SDL_strlcpy(cursor_ptr+copied, text+text_cursor, size - text_cursor - 1 - copied);
+		}
+
 		switch (gcontext.last_event)
 		{
 		case UITextEditEvent_Commit:
@@ -467,12 +484,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 		{
 			if (gcontext.text_cursor_pos > 0)
 			{
-				//find the pointer
-				const char* cursor_ptr = gcontext.text_buffer;
-				for (int i = 0; i < gcontext.text_cursor_pos-1; ++i)
-				{
-					SDL_StepUTF8(&cursor_ptr, 0);
-				}
+				const char* cursor_ptr = find_insert_pos();
 
 				const char* to_copy_from = cursor_ptr;
 				SDL_StepUTF8(&to_copy_from, 0);
@@ -481,6 +493,21 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 
 				move_cursor_back();
 			}
+		} break;
+
+		case UITextEditEvent_Delete:
+		{
+			if (gcontext.text_cursor_pos < end)
+			{
+				const char* cursor_ptr = find_insert_pos();
+				SDL_StepUTF8(&cursor_ptr, 0);
+
+				const char* to_copy_from = cursor_ptr;
+				SDL_StepUTF8(&to_copy_from, 0);
+
+				SDL_strlcpy(cursor_ptr, to_copy_from, size - (cursor_ptr - gcontext.text_buffer) - 1);
+			}
+
 		} break;
 
 		case UITextEditEvent_MoveSelectionForwards:
