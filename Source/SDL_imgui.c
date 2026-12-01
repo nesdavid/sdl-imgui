@@ -7,14 +7,15 @@ typedef struct
 {
 	int x;
 	int y;
-} UICursor;
+	int z;
+} IUICursor;
 
 typedef struct
 {
 	float h;
-} UIFontSpec;
+} IUIFontSpec;
 
-typedef enum UIState
+typedef enum IUIState
 {
 	UIState_Default,
 
@@ -23,22 +24,22 @@ typedef enum UIState
 
 	//Not sure about this as state cause it's only one frame. 
 	UIState_Clicked,
-} UIState;
+} IUIState;
 
 // Some events will be processed in one frame and then gone. There's no need for an event queue right now.
 // TODO: There's no difference yet between escape and commit
 typedef enum UITextEditEvent
 {
-	UITextEditEvent_None,
+	IUITextEditEvent_None,
 
-	UITextEditEvent_Backspace,
-	UITextEditEvent_Delete,
-	UITextEditEvent_Escape,
-	UITextEditEvent_Commit,
-	UITextEditEvent_MoveSelectionForwards,
-	UITextEditEvent_MoveSelectionBackwards,
+	IUITextEditEvent_Backspace,
+	IUITextEditEvent_Delete,
+	IUITextEditEvent_Escape,
+	IUITextEditEvent_Commit,
+	IUITextEditEvent_MoveSelectionForwards,
+	IUITextEditEvent_MoveSelectionBackwards,
 
-} UITextEditEvent;
+} IUITextEditEvent;
 
 typedef struct
 {
@@ -52,15 +53,12 @@ typedef struct
 	//bigger is front
 	int z;
 
-	struct IUIWidget* Next;
-	struct IUIWidget* FirstChild;
-} IUIWidget;
+	bool is_container;
+	//containers list
+	struct IUIWidget* parent;
 
-typedef struct
-{
-	SDL_Color normal_text_color;
-	SDL_Color hovered_text_color;
-} IUTheme;
+	IUICursor cursor;
+} IUIWidget;
 
 #define SG_MAX 128
 #define BUFFER_MAX 64
@@ -69,7 +67,7 @@ typedef struct
 {
 	int hovered_id;
 	int focus_id;
-	UIState state;
+	IUIState state;
 	IUIWidget scene_graph[SG_MAX];
 
 	char text_buffer[BUFFER_MAX];
@@ -77,17 +75,18 @@ typedef struct
 	float text_cursor_blinking_timer;
 
 	//At least it should hold a couple of them
-	UITextEditEvent last_event;
+	IUITextEditEvent last_event;
 	char last_key_pressed[8];
 
 	Uint32 frame_count;
 	int last_ticks[2];
 	SDL_Renderer* renderer;
 	IUIWidget screen;
-	IUTheme theme;
-} UIContext;
+	IUIWidget* current_container;
+	IUITheme theme;
+} IUIContext;
 
-static IUIWidget* GetNewWidgetInSceneGraph(UIContext* context, int wid)
+static IUIWidget* GetNewWidgetInSceneGraph(IUIContext* context, int wid)
 {
 	int pos = wid % SG_MAX;
 
@@ -129,16 +128,15 @@ static IUIWidget* GetNewWidgetInSceneGraph(UIContext* context, int wid)
 	return 0;
 }
 
-static UICursor gcursor = { 0 };
-static UIFontSpec gfont = {8};
-static UIContext gcontext = { 0 };
+static IUIFontSpec gfont = {8};
+static IUIContext gcontext = { 0 };
 
 static float get_elapsed_millis()
 {
 	return (gcontext.last_ticks[1] - gcontext.last_ticks[0]) / 1000.0f;
 }
 
-static char* find_insert_pos()
+static const char* find_insert_pos()
 {
 	const char* insert_pos = gcontext.text_buffer;
 	for (int i = 0; i < gcontext.text_cursor_pos - 1; ++i)
@@ -159,23 +157,23 @@ static bool event_callback(void* user_data, SDL_Event* ev)
 	{
 		if (ev->key.key == SDLK_RETURN || ev->key.key == SDLK_RETURN2 || ev->key.key == SDLK_KP_ENTER || ev->key.key == SDLK_ESCAPE)
 		{
-			gcontext.last_event = UITextEditEvent_Commit;
+			gcontext.last_event = IUITextEditEvent_Commit;
 		}
 		else if (ev->key.key == SDLK_BACKSPACE)
 		{
-			gcontext.last_event = UITextEditEvent_Backspace;
+			gcontext.last_event = IUITextEditEvent_Backspace;
 		}
 		else if (ev->key.key == SDLK_DELETE)
 		{
-			gcontext.last_event = UITextEditEvent_Delete;
+			gcontext.last_event = IUITextEditEvent_Delete;
 		}
 		else if (ev->key.key == SDLK_RIGHT)
 		{
-			gcontext.last_event = UITextEditEvent_MoveSelectionForwards;
+			gcontext.last_event = IUITextEditEvent_MoveSelectionForwards;
 		}
 		else if (ev->key.key == SDLK_LEFT)
 		{
-			gcontext.last_event = UITextEditEvent_MoveSelectionBackwards;
+			gcontext.last_event = IUITextEditEvent_MoveSelectionBackwards;
 		}
 	}
 
@@ -190,10 +188,24 @@ bool IUI_Init(SDL_Window* window)
 	gcontext.screen.h = H;
 	gcontext.renderer = SDL_GetRenderer(window);
 	
-	SDL_Color n = { 255, 255, 255, 255 };
-	gcontext.theme.normal_text_color = n;
-	SDL_Color h = { 245, 255, 155, 255 };
-	gcontext.theme.hovered_text_color = h;
+	gcontext.current_container = &gcontext.screen;
+
+	SDL_Color n = { 121, 128, 129, 255 };
+	gcontext.theme.text_color = n;
+
+	gcontext.theme.outline_color = n;
+
+	SDL_Color h = { 16, 63, 60, 255 };
+	gcontext.theme.hover_color = h;
+
+	SDL_Color b = { 0, 17, 21, 255 };
+	gcontext.theme.background_color = b;
+
+	SDL_Color bb = { 3, 21, 26, 255 };
+	gcontext.theme.button_background_color = b;
+
+	SDL_Color f = { 52, 60, 0, 255 };
+	gcontext.theme.focus_color = f;
 
 	gcontext.last_ticks[0] = SDL_GetTicks();
 	gcontext.last_ticks[1] = SDL_GetTicks();
@@ -260,13 +272,13 @@ void IUI_PostTick()
 	}
 
 	gcontext.hovered_id = possible_hover_id;
-	gcursor.y = gcursor.x = 0;
 	gcontext.last_event = 0;
 	gcontext.last_key_pressed[0] = 0;
 
 	gcontext.last_ticks[0] = gcontext.last_ticks[1];
 	gcontext.last_ticks[1] = SDL_GetTicks();
 
+	SDL_memset(&gcontext.screen.cursor, 0, sizeof(gcontext.screen.cursor));
 
 	SDL_memset(gcontext.scene_graph, 0, sizeof(gcontext.scene_graph));
 }
@@ -282,12 +294,39 @@ static int GenerateStrId(const char* str)
 	return Id;
 }
 
+static void position_widget(IUIWidget* w)
+{
+	w->x = gcontext.current_container->cursor.x;
+	w->y = gcontext.current_container->cursor.y;
+	w->z = gcontext.current_container->cursor.z;
+
+	//It should always have one
+	if (gcontext.current_container)
+	{
+		w->x += gcontext.current_container->x;
+		w->y += gcontext.current_container->y;
+		w->parent = gcontext.current_container;
+	}
+	else
+	{
+		SDL_Log("Error! No container");
+	}
+}
+
+IUITheme IUI_SetTheme(IUITheme theme)
+{
+	IUITheme old = gcontext.theme;
+	gcontext.theme = theme;
+	return old;
+}
+
 void IUI_Text(const char* str)
 {
-	SDL_SetRenderDrawColor(gcontext.renderer, 255, 255, 255, 255);
-	SDL_RenderDebugText(gcontext.renderer, gcursor.x, gcursor.y, str);
+	SDL_Color c = gcontext.theme.text_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	SDL_RenderDebugText(gcontext.renderer, gcontext.current_container->cursor.x, gcontext.current_container->cursor.y, str);
 
-	gcursor.y += 8 + 2;
+	gcontext.current_container->cursor.y += 8 + 2;
 }
 
 bool IUI_PushButton(const char* str)
@@ -296,7 +335,9 @@ bool IUI_PushButton(const char* str)
 
 	int widget_id = GenerateStrId(str);
 
-	IUIWidget* W = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+
+	position_widget(w);
 
 	size_t strw = SDL_utf8strlen(str) * 8;
 
@@ -307,16 +348,14 @@ bool IUI_PushButton(const char* str)
 	int button_w = 100;
 	int button_h = 20;
 
-	W->x = gcursor.x;
-	W->y = gcursor.y;
-	W->w = button_w;
-	W->h = button_h;
+	w->w = button_w;
+	w->h = button_h;
 
-	SDL_FRect button_rect_outline = { W->x, W->y, W->w, W->h };
-	SDL_SetRenderDrawColor(gcontext.renderer, 255, 255, 255, 255);
-	SDL_RenderRect(gcontext.renderer, &button_rect_outline);
+	SDL_FRect button_rect_outline = { w->x, w->y, w->w, w->h };
+	SDL_Color c = gcontext.theme.outline_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
 	
-	SDL_FRect button_rect_in = { W->x+1, W->y+1, W->w-2, W->h -2};
+	SDL_FRect button_rect_in = { w->x+1, w->y+1, w->w-2, w->h -2};
 
 	if (gcontext.hovered_id == widget_id)
 	{
@@ -337,14 +376,19 @@ bool IUI_PushButton(const char* str)
 	{
 		SDL_SetRenderDrawColor(gcontext.renderer, 110, 110, 110, 255);
 	}
+
+	SDL_RenderRect(gcontext.renderer, &button_rect_outline);
+	c = gcontext.theme.button_background_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
 	SDL_RenderFillRect(gcontext.renderer, &button_rect_in);
 
-	int fx = gcursor.x + ((button_w / 2) - (strw / 2));
-	int fy = gcursor.y + ((button_h /2) - (strh/2));
-	SDL_SetRenderDrawColor(gcontext.renderer, 0, 0, 0, 255);
+	int fx = w->x + ((button_w / 2) - (strw / 2));
+	int fy = w->y + ((button_h /2) - (strh/2));
+	c = gcontext.theme.text_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
 	SDL_RenderDebugText(gcontext.renderer, fx, fy, str);
 
-	gcursor.y += button_h + 2;
+	gcontext.current_container->cursor.y += button_h + 2;
 
 	return Res;
 }
@@ -356,6 +400,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	int widget_id = GenerateStrId(name);
 
 	IUIWidget* widget = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(widget);
 
 	size_t strw = SDL_utf8strlen(name) * 8;
 
@@ -365,15 +410,13 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	//TODO: Get this values from the theme or button config
 	int option_w = strw + 30;
 	int option_h = 20;
-	int fx = 10 + gcursor.x + ((option_w / 2) - (strw / 2));
-	int fy = gcursor.y + ((option_h / 2) - (strh / 2));
+	int fx = 10 + widget->x + ((option_w / 2) - (strw / 2));
+	int fy = widget->y + ((option_h / 2) - (strh / 2));
 	
-	widget->x = gcursor.x;
-	widget->y = gcursor.y;
 	widget->w = option_w;
 	widget->h = option_h;
 
-	SDL_FRect Box = { gcursor.x, fy, 10, 10 };
+	SDL_FRect Box = { widget->x, fy, 10, 10 };
 	
 	SDL_SetRenderDrawColor(gcontext.renderer, 255, 255, 255, 255);
 
@@ -381,7 +424,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	{
 		if (gcontext.state == UIState_Hover)
 		{
-			SDL_Color h = gcontext.theme.hovered_text_color;
+			SDL_Color h = gcontext.theme.hover_color;
 			SDL_SetRenderDrawColor(gcontext.renderer, h.r, h.g, h.b, h.a);
 		}
 		else if (gcontext.state == UIState_Clicked)
@@ -407,7 +450,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	
 	SDL_RenderDebugText(gcontext.renderer, fx, fy, name);
 
-	gcursor.y += option_h + 2;
+	gcontext.current_container->cursor.y += option_h + 2;
 
 	return Res;
 }
@@ -427,6 +470,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	int widget_id = GenerateStrId(name);
 
 	IUIWidget* widget = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(widget);
 
 	size_t strw = SDL_utf8strlen(name) * 8;
 	int strh = gfont.h;
@@ -435,17 +479,15 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	int option_w = strw + box_w;
 	int option_h = 20;
 
-	widget->x = gcursor.x;
-	widget->y = gcursor.y;
 	widget->w = option_w;
 	widget->h = option_h;
 
-	SDL_Color c = gcontext.theme.normal_text_color;
-	SDL_FRect Box = { strw + 10, gcursor.y, box_w, option_h};
+	SDL_Color c = gcontext.theme.text_color;
+	SDL_FRect Box = { strw + 10, widget->y, box_w, option_h};
 
 	if (gcontext.focus_id == widget_id)
 	{
-		c = gcontext.theme.hovered_text_color;
+		c = gcontext.theme.hover_color;
 		size_t end = SDL_strlen(text);
 		SDL_utf8strlcpy(text, gcontext.text_buffer, size);
 
@@ -454,7 +496,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 		int bar_x = Box.x + gcontext.text_cursor_pos * 8;
 		if (gcontext.text_cursor_blinking_timer > BLINKING_TIME / 2.0f)
 		{
-			SDL_RenderLine(gcontext.renderer, bar_x, gcursor.y + 1, bar_x, gcursor.y + option_h -2);
+			SDL_RenderLine(gcontext.renderer, bar_x, widget->y + 1, bar_x, widget->y + option_h -2);
 		}
 
 		if (gcontext.text_cursor_blinking_timer <= 0)
@@ -474,13 +516,13 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 
 		switch (gcontext.last_event)
 		{
-		case UITextEditEvent_Commit:
+		case IUITextEditEvent_Commit:
 		{
 			SDL_StopTextInput(SDL_GetRenderWindow(gcontext.renderer));
 			gcontext.focus_id = 0;
 		} break;
 
-		case UITextEditEvent_Backspace:
+		case IUITextEditEvent_Backspace:
 		{
 			if (gcontext.text_cursor_pos > 0)
 			{
@@ -495,7 +537,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 			}
 		} break;
 
-		case UITextEditEvent_Delete:
+		case IUITextEditEvent_Delete:
 		{
 			if (gcontext.text_cursor_pos < end)
 			{
@@ -510,7 +552,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 
 		} break;
 
-		case UITextEditEvent_MoveSelectionForwards:
+		case IUITextEditEvent_MoveSelectionForwards:
 		{
 			if (gcontext.text_cursor_pos < end)
 			{
@@ -518,7 +560,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 			}
 		} break;
 
-		case UITextEditEvent_MoveSelectionBackwards:
+		case IUITextEditEvent_MoveSelectionBackwards:
 		{
 			move_cursor_back();
 		}break;
@@ -528,7 +570,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	{
 		if (gcontext.state == UIState_Hover)
 		{
-			c = gcontext.theme.hovered_text_color;
+			c = gcontext.theme.hover_color;
 		}
 		else if (gcontext.state == UIState_Clicked)
 		{
@@ -539,13 +581,52 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	} 
 
 	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	SDL_RenderDebugText(gcontext.renderer, gcursor.x, gcursor.y, name);
+	SDL_RenderDebugText(gcontext.renderer, widget->x, widget->y, name);
 
 	SDL_RenderRect(gcontext.renderer, &Box);
 
-	SDL_RenderDebugText(gcontext.renderer, gcursor.x + strw + 10, gcursor.y + 4, text);
+	SDL_RenderDebugText(gcontext.renderer, widget->x + strw + 10, widget->y + 4, text);
 
-	gcursor.y += option_h + 2;
+	gcontext.current_container->cursor.y += option_h + 2;
 
 	return false;
+}
+
+void IUI_BeginWindow(const char* title)
+{
+	int widget_id = GenerateStrId(title);
+
+	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(w);
+	w->z++;
+	w->is_container = true;
+	w->parent = gcontext.current_container;
+
+	gcontext.current_container = w;
+
+	SDL_FRect window_rect;
+	window_rect.x = w->x;
+	window_rect.y = w->y;
+	window_rect.w = 300;
+	window_rect.h = 200;
+
+	SDL_Color c = gcontext.theme.background_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	SDL_RenderFillRect(gcontext.renderer, &window_rect);
+	c = gcontext.theme.outline_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	SDL_RenderRect(gcontext.renderer, &window_rect);
+	c = gcontext.theme.text_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
+
+	gcontext.current_container->cursor.y += 8;
+}
+
+void IUI_EndWindow()
+{
+	if (gcontext.current_container)
+	{
+		gcontext.current_container = gcontext.current_container->parent;
+	}
 }

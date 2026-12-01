@@ -35,11 +35,12 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 bool bool_option = false;
 char str_buff[64] = { 0 };
 
+bool show_quit_window = false;
+
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void *appstate)
 {
     const char *message = "Hello World!";
-    float x, y;
 
     IUI_PreTick();
 
@@ -49,7 +50,8 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     }
     else
     {
-        SDL_SetRenderDrawColor(renderer, 50, 50, 50, 255);
+        //SDL_Color b = { 0, 17, 21, 255 };
+        SDL_SetRenderDrawColor(renderer, 0, 17, 21, 255);
     }
 
     SDL_RenderClear(renderer);
@@ -72,7 +74,21 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     if (IUI_PushButton("Quit"))
     {
         SDL_Log("Quit button pressed!");
-        return SDL_APP_SUCCESS;
+        show_quit_window = true;
+    }
+
+    if (show_quit_window)
+    {
+        IUI_BeginWindow("=== QUIT? ===");
+        if (IUI_PushButton("No"))
+        {
+            show_quit_window = false;
+        }
+        if (IUI_PushButton("Yes"))
+        {
+            return SDL_APP_SUCCESS;
+        }
+        IUI_EndWindow();
     }
 
     IUI_PostTick();
