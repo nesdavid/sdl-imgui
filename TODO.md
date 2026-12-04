@@ -14,6 +14,8 @@ This is what is left so this lib is barely useful
 - [] fonts
 - [] image
 - [] radio button
+- [] Slider
+- [] Progress bar
 - [] Visual studio: read best way to handle project
    - [] Make a lib
    - [] Make example(s)
@@ -27,6 +29,6 @@ This is what is left so this lib is barely useful
    - [] Resize
 - [] More than one renderer?
 - [] Theme 2.0
-   - [] include images instead of colors\
+   - [] include images instead of simple colors
    - [] 9-slice
 - [] Animations

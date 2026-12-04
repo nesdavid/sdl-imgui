@@ -147,6 +147,30 @@ static const char* find_insert_pos()
 	return insert_pos;
 }
 
+static void theme_switch_to_color(SDL_Color* c)
+{
+	SDL_SetRenderDrawColor(gcontext.renderer, c->r, c->g, c->b, c->a);
+}
+
+
+static void switch_to_text_color()
+{
+	SDL_Color c = gcontext.theme.text_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+}
+
+static void switch_to_outline_color()
+{
+	SDL_Color c = gcontext.theme.outline_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+}
+
+static void switch_to_hover_color()
+{
+	SDL_Color c = gcontext.theme.hover_color;
+	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+}
+
 static bool event_callback(void* user_data, SDL_Event* ev)
 {
 	if (ev->type == SDL_EVENT_TEXT_INPUT || ev->type == SDL_EVENT_TEXT_EDITING)
@@ -193,7 +217,8 @@ bool IUI_Init(SDL_Window* window)
 	SDL_Color n = { 121, 128, 129, 255 };
 	gcontext.theme.text_color = n;
 
-	gcontext.theme.outline_color = n;
+	SDL_Color o = { 147, 161, 161, 255 };
+	gcontext.theme.outline_color = o;
 
 	SDL_Color h = { 16, 63, 60, 255 };
 	gcontext.theme.hover_color = h;
@@ -341,10 +366,9 @@ bool IUI_PushButton(const char* str)
 
 	size_t strw = SDL_utf8strlen(str) * 8;
 
-	//TODO: Get the height from font
 	int strh = gfont.h;
 	
-	//TODO: Get this values from the theme or button config
+	//TODO: Get this values from the theme or button config or content
 	int button_w = 100;
 	int button_h = 20;
 
@@ -352,40 +376,38 @@ bool IUI_PushButton(const char* str)
 	w->h = button_h;
 
 	SDL_FRect button_rect_outline = { w->x, w->y, w->w, w->h };
-	SDL_Color c = gcontext.theme.outline_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	
 	SDL_FRect button_rect_in = { w->x+1, w->y+1, w->w-2, w->h -2};
+
+	SDL_Color text_color = gcontext.theme.text_color;
+	SDL_Color box_color = gcontext.theme.text_color;
 
 	if (gcontext.hovered_id == widget_id)
 	{
 		if (gcontext.state == UIState_Pressed)
 		{
-			SDL_SetRenderDrawColor(gcontext.renderer, 80, 80, 80, 255);
+			box_color = gcontext.theme.focus_color;
+			text_color = gcontext.theme.focus_color;
 		}
 		else
 		{
-			SDL_SetRenderDrawColor(gcontext.renderer, 180, 180, 180, 255);
+			text_color = gcontext.theme.hover_color;
+			box_color = gcontext.theme.outline_color;
+
 			if (gcontext.state == UIState_Clicked)
 			{
 				Res = true;
 			}
 		}
 	}
-	else
-	{
-		SDL_SetRenderDrawColor(gcontext.renderer, 110, 110, 110, 255);
-	}
 
+	theme_switch_to_color(&box_color);
 	SDL_RenderRect(gcontext.renderer, &button_rect_outline);
-	c = gcontext.theme.button_background_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	theme_switch_to_color(&gcontext.theme.button_background_color);
 	SDL_RenderFillRect(gcontext.renderer, &button_rect_in);
 
 	int fx = w->x + ((button_w / 2) - (strw / 2));
 	int fy = w->y + ((button_h /2) - (strh/2));
-	c = gcontext.theme.text_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	theme_switch_to_color(&text_color);
 	SDL_RenderDebugText(gcontext.renderer, fx, fy, str);
 
 	gcontext.current_container->cursor.y += button_h + 2;
@@ -404,8 +426,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 
 	size_t strw = SDL_utf8strlen(name) * 8;
 
-	//TODO: Get the height from font
-	int strh = 8;
+	int strh = gfont.h;
 
 	//TODO: Get this values from the theme or button config
 	int option_w = strw + 30;
@@ -417,18 +438,19 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	widget->h = option_h;
 
 	SDL_FRect Box = { widget->x, fy, 10, 10 };
-	
-	SDL_SetRenderDrawColor(gcontext.renderer, 255, 255, 255, 255);
 
+	SDL_Color box_color = gcontext.theme.text_color;
+	SDL_Color text_color = gcontext.theme.text_color;
+	
 	if (gcontext.hovered_id == widget_id)
 	{
 		if (gcontext.state == UIState_Hover)
 		{
-			SDL_Color h = gcontext.theme.hover_color;
-			SDL_SetRenderDrawColor(gcontext.renderer, h.r, h.g, h.b, h.a);
+			box_color = text_color = gcontext.theme.hover_color;
 		}
 		else if (gcontext.state == UIState_Clicked)
 		{
+			box_color = gcontext.theme.focus_color;
 			if (bool_option)
 			{
 				*bool_option = !*bool_option;
@@ -436,7 +458,12 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 			}
 		}
 	}
+	else
+	{
+		box_color = text_color = gcontext.theme.text_color;
+	}
 
+	theme_switch_to_color(&box_color);
 	SDL_RenderRect(gcontext.renderer, &Box);
 	
 	if (bool_option && *bool_option)
@@ -445,9 +472,11 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		Box.y += 1;
 		Box.w -= 2;
 		Box.h -= 2;
+		
 		SDL_RenderFillRect(gcontext.renderer, &Box);
 	}
 	
+	theme_switch_to_color(&text_color);
 	SDL_RenderDebugText(gcontext.renderer, fx, fy, name);
 
 	gcontext.current_container->cursor.y += option_h + 2;
@@ -484,10 +513,12 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 
 	SDL_Color c = gcontext.theme.text_color;
 	SDL_FRect Box = { strw + 10, widget->y, box_w, option_h};
+	SDL_Color box_color = gcontext.theme.text_color;
+	SDL_Color text_color = gcontext.theme.text_color;
 
 	if (gcontext.focus_id == widget_id)
 	{
-		c = gcontext.theme.hover_color;
+		c = gcontext.theme.focus_color;
 		size_t end = SDL_strlen(text);
 		SDL_utf8strlcpy(text, gcontext.text_buffer, size);
 
