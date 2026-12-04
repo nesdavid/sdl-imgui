@@ -152,7 +152,6 @@ static void theme_switch_to_color(SDL_Color* c)
 	SDL_SetRenderDrawColor(gcontext.renderer, c->r, c->g, c->b, c->a);
 }
 
-
 static void switch_to_text_color()
 {
 	SDL_Color c = gcontext.theme.text_color;
@@ -229,7 +228,7 @@ bool IUI_Init(SDL_Window* window)
 	SDL_Color bb = { 3, 21, 26, 255 };
 	gcontext.theme.button_background_color = b;
 
-	SDL_Color f = { 52, 60, 0, 255 };
+	SDL_Color f = { 203, 75, 22, 255 };
 	gcontext.theme.focus_color = f;
 
 	gcontext.last_ticks[0] = SDL_GetTicks();
@@ -343,6 +342,11 @@ IUITheme IUI_SetTheme(IUITheme theme)
 	IUITheme old = gcontext.theme;
 	gcontext.theme = theme;
 	return old;
+}
+
+IUITheme IUI_GetCurrentTheme()
+{
+	return gcontext.theme;
 }
 
 void IUI_Text(const char* str)
@@ -511,14 +515,13 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	widget->w = option_w;
 	widget->h = option_h;
 
-	SDL_Color c = gcontext.theme.text_color;
 	SDL_FRect Box = { strw + 10, widget->y, box_w, option_h};
 	SDL_Color box_color = gcontext.theme.text_color;
 	SDL_Color text_color = gcontext.theme.text_color;
 
 	if (gcontext.focus_id == widget_id)
 	{
-		c = gcontext.theme.focus_color;
+		box_color = gcontext.theme.focus_color;
 		size_t end = SDL_strlen(text);
 		SDL_utf8strlcpy(text, gcontext.text_buffer, size);
 
@@ -527,6 +530,7 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 		int bar_x = Box.x + gcontext.text_cursor_pos * 8;
 		if (gcontext.text_cursor_blinking_timer > BLINKING_TIME / 2.0f)
 		{
+			switch_to_text_color();
 			SDL_RenderLine(gcontext.renderer, bar_x, widget->y + 1, bar_x, widget->y + option_h -2);
 		}
 
@@ -601,21 +605,25 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	{
 		if (gcontext.state == UIState_Hover)
 		{
-			c = gcontext.theme.hover_color;
+			text_color = box_color = gcontext.theme.hover_color;
 		}
 		else if (gcontext.state == UIState_Clicked)
 		{
 			gcontext.focus_id = widget_id;
 			bool S = SDL_StartTextInput(SDL_GetRenderWindow(gcontext.renderer));
 			gcontext.text_cursor_blinking_timer = BLINKING_TIME;
+			text_color = gcontext.theme.text_color;
+			box_color = gcontext.theme.focus_color;
 		}
 	} 
 
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
+	theme_switch_to_color(&text_color);
 	SDL_RenderDebugText(gcontext.renderer, widget->x, widget->y, name);
 
+	theme_switch_to_color(&box_color);
 	SDL_RenderRect(gcontext.renderer, &Box);
 
+	theme_switch_to_color(&text_color);
 	SDL_RenderDebugText(gcontext.renderer, widget->x + strw + 10, widget->y + 4, text);
 
 	gcontext.current_container->cursor.y += option_h + 2;

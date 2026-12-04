@@ -29,6 +29,7 @@ void IUI_PostTick();
 
 //Set a new theme and returns the old one
 IUITheme IUI_SetTheme(IUITheme theme);
+IUITheme IUI_GetCurrentTheme();
 
 void IUI_Text(const char* str);
 bool IUI_TextEdit(const char* name, char* text, Uint32 size);

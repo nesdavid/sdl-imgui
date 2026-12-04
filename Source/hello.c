@@ -8,6 +8,8 @@
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
 
+IUITheme light_theme, dark_theme;
+
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
@@ -18,6 +20,15 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
 
     IUI_Init(window);
+
+    light_theme = IUI_GetCurrentTheme();
+
+    SDL_Color c = { 253, 246, 227, 255 };
+    light_theme.background_color = c;
+    light_theme.button_background_color = c;
+
+    SDL_Color t = { 101, 123, 131, 255 };
+    light_theme.text_color = t;
 
     return SDL_APP_CONTINUE;
 }
@@ -32,7 +43,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
     return SDL_APP_CONTINUE;
 }
 
-bool bool_option = false;
+bool using_light_theme = false;
 char str_buff[64] = { 0 };
 
 bool show_quit_window = false;
@@ -44,18 +55,11 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
     IUI_PreTick();
 
-    if (bool_option)
-    {
-        SDL_SetRenderDrawColor(renderer, 110, 110, 110, 255);
-    }
-    else
-    {
-        //SDL_Color b = { 0, 17, 21, 255 };
-        SDL_SetRenderDrawColor(renderer, 0, 17, 21, 255);
-    }
+    IUITheme ct = IUI_GetCurrentTheme();
+    SDL_Color c = ct.background_color;
+    SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
 
     SDL_RenderClear(renderer);
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     
     IUI_Text("Simple text");
 
@@ -64,8 +68,16 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 		SDL_Log("Hello button pressed!");
     }
 
-    if (IUI_ToogleButton("Change background color", &bool_option))
+    if (IUI_ToogleButton("Use light theme", &using_light_theme))
     {
+        if (using_light_theme)
+        {
+            dark_theme = IUI_SetTheme(light_theme);
+        }
+        else
+        {
+            IUI_SetTheme(dark_theme);
+        }
         SDL_Log("Boolean Option changed!");
     }
 
