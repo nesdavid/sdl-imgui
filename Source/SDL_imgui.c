@@ -7,7 +7,6 @@ typedef struct
 {
 	int x;
 	int y;
-	int z;
 } IUICursor;
 
 typedef struct
@@ -17,13 +16,13 @@ typedef struct
 
 typedef enum IUIState
 {
-	UIState_Default,
+	IUIState_Default,
 
-	UIState_Hover,
-	UIState_Pressed,
+	IUIState_Hover,
+	IUIState_Pressed,
 
 	//Not sure about this as state cause it's only one frame. 
-	UIState_Clicked,
+	IUIState_Clicked,
 } IUIState;
 
 // Some events will be processed in one frame and then gone. There's no need for an event queue right now.
@@ -81,6 +80,8 @@ typedef struct
 {
 	int hovered_id;
 	int focus_id;
+	//For movable objects
+	int grabbed_id;
 	IUIState state;
 	IUIWidget scene_graph[SG_MAX];
 	IUIWidget_State states[WIDGET_STATE_MAX];
@@ -335,28 +336,28 @@ void IUI_PostTick()
 
 	if (possible_hover_id)
 	{
-		if (gcontext.state == UIState_Hover && (button_flags & SDL_BUTTON_LMASK))
+		if (gcontext.state == IUIState_Hover && (button_flags & SDL_BUTTON_LMASK))
 		{
 			//SDL_Log("%d Pressed", possible_hover_id);
-			gcontext.state = UIState_Pressed;
+			gcontext.state = IUIState_Pressed;
 		}
 		else if (button_flags == 0)
 		{
-			if (gcontext.state == UIState_Pressed)
+			if (gcontext.state == IUIState_Pressed)
 			{
 				//SDL_Log("%d Clicked", possible_hover_id);
-				gcontext.state = UIState_Clicked;
+				gcontext.state = IUIState_Clicked;
 			}
 			else
 			{
 				//SDL_Log("%d Hover", possible_hover_id);
-				gcontext.state = UIState_Hover;
+				gcontext.state = IUIState_Hover;
 			}
 		}
 	}
 	else
 	{
-		gcontext.state = UIState_Default;
+		gcontext.state = IUIState_Default;
 	}
 
 	gcontext.hovered_id = possible_hover_id;
@@ -386,7 +387,7 @@ static void position_widget(IUIWidget* w)
 {
 	w->x = gcontext.current_container->cursor.x;
 	w->y = gcontext.current_container->cursor.y;
-	w->z = gcontext.current_container->cursor.z;
+	w->z = gcontext.current_container->z + 1;
 
 	//It should always have one
 	if (gcontext.current_container)
@@ -451,7 +452,7 @@ bool IUI_PushButton(const char* str)
 
 	if (gcontext.hovered_id == widget_id)
 	{
-		if (gcontext.state == UIState_Pressed)
+		if (gcontext.state == IUIState_Pressed)
 		{
 			box_color = gcontext.theme.focus_color;
 			text_color = gcontext.theme.focus_color;
@@ -461,7 +462,7 @@ bool IUI_PushButton(const char* str)
 			text_color = gcontext.theme.hover_color;
 			box_color = gcontext.theme.outline_color;
 
-			if (gcontext.state == UIState_Clicked)
+			if (gcontext.state == IUIState_Clicked)
 			{
 				Res = true;
 			}
@@ -512,11 +513,11 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 	
 	if (gcontext.hovered_id == widget_id)
 	{
-		if (gcontext.state == UIState_Hover)
+		if (gcontext.state == IUIState_Hover)
 		{
 			box_color = text_color = gcontext.theme.hover_color;
 		}
-		else if (gcontext.state == UIState_Clicked)
+		else if (gcontext.state == IUIState_Clicked)
 		{
 			box_color = gcontext.theme.focus_color;
 			if (bool_option)
@@ -667,11 +668,11 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	} 
 	else if (gcontext.hovered_id == widget_id)
 	{
-		if (gcontext.state == UIState_Hover)
+		if (gcontext.state == IUIState_Hover)
 		{
 			text_color = box_color = gcontext.theme.hover_color;
 		}
-		else if (gcontext.state == UIState_Clicked)
+		else if (gcontext.state == IUIState_Clicked)
 		{
 			gcontext.focus_id = widget_id;
 			bool S = SDL_StartTextInput(SDL_GetRenderWindow(gcontext.renderer));
@@ -748,17 +749,29 @@ void IUI_BeginWindow(const char* title)
 	gcontext.current_container->cursor.y += 14;
 	gcontext.current_container->cursor.x += 2;
 
-	if (gcontext.state == UIState_Pressed)
+	float mx, my;
+	SDL_MouseButtonFlags mouse_flags = SDL_GetMouseState(&mx, &my);
+
+	if (gcontext.state == IUIState_Pressed)
 	{
-		float mx, my;
-		SDL_GetMouseState(&mx, &my);
 		SDL_Point mp = { mx, my };
 		SDL_Rect title_rect = { w->x, w->y, window_rect.w, 18 };
 		if (SDL_PointInRect(&mp, &title_rect))
 		{
-			//This is not going to change anything beacuse I'm not keeping the state
+			gcontext.grabbed_id = widget_id;
+		}
+	}
+
+	if (gcontext.grabbed_id == widget_id)
+	{
+		if (mouse_flags & SDL_BUTTON_LMASK)
+		{
 			ws->x += gcontext.mouse_move_vector.x;
 			ws->y += gcontext.mouse_move_vector.y;
+		}
+		else
+		{
+			gcontext.grabbed_id = 0;
 		}
 	}
 }
