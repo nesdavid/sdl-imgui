@@ -5,7 +5,7 @@ This is what is left so this lib is barely useful
     - [x] draw blinking cursor
 - [.] floating window
    - [.] Move
-- [.] simple theme
+- [x] simple theme
 - [] floating modal window
 - [] combo box
 - [] folding panels

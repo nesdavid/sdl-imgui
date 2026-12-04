@@ -60,6 +60,20 @@ typedef struct
 	IUICursor cursor;
 } IUIWidget;
 
+//To keep some state changes like window position and size
+//TODO: What is a good strategy for removing states out of this list?
+typedef struct
+{
+	int id;
+
+	float x;
+	float y;
+	float w;
+	float h;
+} IUIWidget_State;
+
+#define WIDGET_STATE_MAX 64
+
 #define SG_MAX 128
 #define BUFFER_MAX 64
 #define BLINKING_TIME 1
@@ -69,6 +83,7 @@ typedef struct
 	int focus_id;
 	IUIState state;
 	IUIWidget scene_graph[SG_MAX];
+	IUIWidget_State states[WIDGET_STATE_MAX];
 
 	char text_buffer[BUFFER_MAX];
 	int text_cursor_pos;
@@ -78,6 +93,9 @@ typedef struct
 	IUITextEditEvent last_event;
 	char last_key_pressed[8];
 
+	SDL_Point mouse_move_vector;
+	SDL_Point last_mouse_pos;
+	
 	Uint32 frame_count;
 	int last_ticks[2];
 	SDL_Renderer* renderer;
@@ -128,8 +146,48 @@ static IUIWidget* GetNewWidgetInSceneGraph(IUIContext* context, int wid)
 	return 0;
 }
 
-static IUIFontSpec gfont = {8};
 static IUIContext gcontext = { 0 };
+
+static IUIWidget_State* get_widget_state_for_id(int id)
+{
+	int ix = id % WIDGET_STATE_MAX;
+
+	IUIWidget_State* ws = 0;
+
+	//already occupied with different id
+	int first_ix = ix;
+	for (ix; ix < WIDGET_STATE_MAX; ++ix)
+	{
+		ws = gcontext.states + ix;
+		if (ws->id == 0)
+		{
+			ws->id = id;
+		}
+
+		if (ws->id == id)
+		{
+			return ws;
+		}
+	}
+
+	for (ix = 0; ix < first_ix; ++ix)
+	{
+		ws = gcontext.states + ix;
+		if (ws->id == 0)
+		{
+			ws->id = id;
+		}
+
+		if (ws->id == id)
+		{
+			return ws;
+		}
+	}
+
+	return 0;
+}
+
+static IUIFontSpec gfont = {8};
 
 static float get_elapsed_millis()
 {
@@ -247,6 +305,12 @@ void IUI_PostTick()
 {
 	float mx, my;
 	SDL_MouseButtonFlags button_flags = SDL_GetMouseState(&mx, &my);
+	
+	gcontext.mouse_move_vector.x = mx - gcontext.last_mouse_pos.x;
+	gcontext.mouse_move_vector.y = my - gcontext.last_mouse_pos.y;
+
+	gcontext.last_mouse_pos.x = mx;
+	gcontext.last_mouse_pos.y = my;
 
 	int possible_hover_id = 0;
 	int zlayer = 0;
@@ -635,19 +699,40 @@ void IUI_BeginWindow(const char* title)
 {
 	int widget_id = GenerateStrId(title);
 
+	IUIWidget_State* ws = get_widget_state_for_id(widget_id);
+
 	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
 	position_widget(w);
 	w->z++;
 	w->is_container = true;
 	w->parent = gcontext.current_container;
+	w->h = 200;
+	w->w = 300;
+
+	if (ws->w == 0)
+	{
+		//it's the first time it was accessed.
+		//TODO: Is there a best way to handle the first access? maybe a time or frame?
+		ws->x = w->x;
+		ws->y = w->y;
+		ws->w = w->w;
+		ws->h = w->h;
+	}
+	else
+	{
+		w->x = ws->x;
+		w->y = ws->y;
+		w->w = ws->w;
+		w->h = ws->h;
+	}
 
 	gcontext.current_container = w;
 
 	SDL_FRect window_rect;
 	window_rect.x = w->x;
 	window_rect.y = w->y;
-	window_rect.w = 300;
-	window_rect.h = 200;
+	window_rect.w = w->w;
+	window_rect.h = w->h;
 
 	SDL_Color c = gcontext.theme.background_color;
 	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
@@ -657,9 +742,25 @@ void IUI_BeginWindow(const char* title)
 	SDL_RenderRect(gcontext.renderer, &window_rect);
 	c = gcontext.theme.text_color;
 	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
 
-	gcontext.current_container->cursor.y += 8;
+	SDL_RenderDebugText(gcontext.renderer, w->x+2, w->y+2, title);
+
+	gcontext.current_container->cursor.y += 14;
+	gcontext.current_container->cursor.x += 2;
+
+	if (gcontext.state == UIState_Pressed)
+	{
+		float mx, my;
+		SDL_GetMouseState(&mx, &my);
+		SDL_Point mp = { mx, my };
+		SDL_Rect title_rect = { w->x, w->y, window_rect.w, 18 };
+		if (SDL_PointInRect(&mp, &title_rect))
+		{
+			//This is not going to change anything beacuse I'm not keeping the state
+			ws->x += gcontext.mouse_move_vector.x;
+			ws->y += gcontext.mouse_move_vector.y;
+		}
+	}
 }
 
 void IUI_EndWindow()
