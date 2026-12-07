@@ -82,6 +82,7 @@ typedef struct
 	int focus_id;
 	//For movable objects
 	int grabbed_id;
+
 	IUIState state;
 	IUIWidget scene_graph[SG_MAX];
 	IUIWidget_State states[WIDGET_STATE_MAX];
@@ -782,4 +783,52 @@ void IUI_EndWindow()
 	{
 		gcontext.current_container = gcontext.current_container->parent;
 	}
+}
+
+bool IUI_Select(const char* title, int* option_selected, const char** options, int options_count)
+{
+	int widget_id = GenerateStrId(title);
+	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(w);
+	w->w = 200;
+	w->h = 20;
+
+	size_t strw = SDL_utf8strlen(title) * 8;
+
+	switch_to_text_color(title);
+	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
+
+	if (option_selected == 0)
+	{
+		return false;
+	}
+
+	/*SDL_FRect outline_rect = {w->x + strw, w->y, w->w, w->h};
+	SDL_RenderRect(gcontext.renderer, &outline_rect);
+
+	SDL_RenderDebugText(gcontext.renderer, w->x + strw + 10, w->y, options[0]);
+	*/
+
+	gcontext.current_container->cursor.x += strw;
+	
+	if (gcontext.focus_id == widget_id)
+	{
+		for (int i = 0; i < options_count; ++i)
+		{
+			if (IUI_PushButton(options[i]))
+			{
+				*option_selected = i;
+				gcontext.focus_id = 0;
+				return true;
+			}
+		}
+	}
+	else
+	{
+		if (IUI_PushButton(options[*option_selected]))
+		{
+			gcontext.focus_id = widget_id;
+		}
+	}
+
 }

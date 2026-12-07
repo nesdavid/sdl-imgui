@@ -47,6 +47,7 @@ bool using_light_theme = false;
 char str_buff[64] = { 0 };
 
 bool show_quit_window = false;
+int option_selected = 0;
 
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void *appstate)
@@ -87,6 +88,13 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     {
         SDL_Log("Quit button pressed!");
         show_quit_window = true;
+    }
+
+    const char* options[] = { "Option 1", "Option 2", "Option 3" };
+
+    if (IUI_Select("Select one", &option_selected, options, sizeof(options) / sizeof(options[0])))
+    {
+        
     }
 
     if (show_quit_window)
