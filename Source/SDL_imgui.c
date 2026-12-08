@@ -359,6 +359,10 @@ void IUI_PostTick()
 	else
 	{
 		gcontext.state = IUIState_Default;
+		if (button_flags & SDL_BUTTON_LMASK)
+		{
+			gcontext.focus_id = 0;
+		}
 	}
 
 	gcontext.hovered_id = possible_hover_id;
@@ -803,12 +807,6 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 		return false;
 	}
 
-	/*SDL_FRect outline_rect = {w->x + strw, w->y, w->w, w->h};
-	SDL_RenderRect(gcontext.renderer, &outline_rect);
-
-	SDL_RenderDebugText(gcontext.renderer, w->x + strw + 10, w->y, options[0]);
-	*/
-
 	gcontext.current_container->cursor.x += strw;
 	
 	if (gcontext.focus_id == widget_id)
@@ -831,4 +829,5 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 		}
 	}
 
+	gcontext.current_container->cursor.x -= strw;
 }
