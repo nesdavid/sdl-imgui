@@ -36,8 +36,8 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size);
 bool IUI_PushButton(const char* str);
 bool IUI_ToogleButton(const char* name, bool* bool_option);
 bool IUI_Select(const char* title, int* option_selected, const char** options, int options_count);
-bool IUI_ProgressBar(const char* title, float* value);
-
+bool IUI_Slider(const char* title, float* value);
+void IUI_ProgressBar(const char* title, float value);
 
 void IUI_BeginWindow(const char* title);
 void IUI_EndWindow();

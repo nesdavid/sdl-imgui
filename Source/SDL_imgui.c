@@ -834,8 +834,7 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 	return false;
 }
 
-
-bool IUI_ProgressBar(const char* title, float* value)
+bool IUI_Slider(const char* title, float* value)
 {
 	int widget_id = GenerateStrId(title);
 	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
@@ -908,5 +907,39 @@ bool IUI_ProgressBar(const char* title, float* value)
 	theme_switch_to_color(&handle_color);
 	SDL_RenderFillRect(gcontext.renderer, &handle);
 
+	gcontext.current_container->cursor.y += 22;
+
 	return false;
+}
+
+
+void IUI_ProgressBar(const char* title, float value)
+{
+	int widget_id = GenerateStrId(title);
+	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(w);
+	w->y += 8;
+
+	int strw = SDL_utf8strlen(title) * 8;
+	w->w = strw + 200;
+	w->h = 20;
+
+	switch_to_text_color();
+
+	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
+
+	float start = w->x + strw + 20;
+	SDL_FRect outline_rect = {start, w->y, 200, 20};
+
+	SDL_RenderRect(gcontext.renderer, &outline_rect);
+
+	switch_to_hover_color();
+
+	value = SDL_clamp(value, 0, 1);
+
+	float prog_start = start + 2;
+
+	SDL_FRect prog_rect = { prog_start, w->y + 2, value * (200 - 4), 16 };
+
+	SDL_RenderFillRect(gcontext.renderer, &prog_rect);
 }

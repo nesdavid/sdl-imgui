@@ -8,7 +8,7 @@ This is what is left so this lib is barely useful
 - [x] simple theme
 - [x] Select list
 - [X] Slider
-- [] Progress bar
+- [X] Progress bar
 - [] image
 - [] fonts
 - [] folding panels

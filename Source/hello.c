@@ -98,10 +98,12 @@ SDL_AppResult SDL_AppIterate(void *appstate)
         SDL_Log("Option selected %d", option_selected);
     }
 
-    if (IUI_ProgressBar("Volume", &master_volume))
+    if (IUI_Slider("Volume", &master_volume))
     {
         SDL_Log("Volume is %f", master_volume);
     }
+
+    IUI_ProgressBar("Progress", master_volume);
 
     if (show_quit_window)
     {
