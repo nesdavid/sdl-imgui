@@ -7,7 +7,7 @@ This is what is left so this lib is barely useful
    - [x] Move
 - [x] simple theme
 - [x] Select list
-- [] Slider
+- [X] Slider
 - [] Progress bar
 - [] image
 - [] fonts

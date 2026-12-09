@@ -864,15 +864,13 @@ bool IUI_ProgressBar(const char* title, float* value)
 	float handle_center = *value * width;
 	int handle_start = start + handle_center;
 	SDL_FRect handle = {handle_start, w->y-6, 8, 20};
-	SDL_RenderFillRect(gcontext.renderer, &handle);
+
+	SDL_Color handle_color = gcontext.theme.text_color;
 
 	if (gcontext.grabbed_id == widget_id)
 	{
 		int movex = gcontext.mouse_move_vector.x;
-		if (movex > 0)
-		{
-			int Breal = 1;
-		}
+		handle_color = gcontext.theme.focus_color;
 		handle.x = SDL_clamp(handle.x + movex, start, end);
 		*value = (handle.x - start) / width;
 
@@ -891,12 +889,24 @@ bool IUI_ProgressBar(const char* title, float* value)
 
 		if (SDL_PointInRectFloat(&mp, &handle))
 		{
+			handle_color = gcontext.theme.hover_color;
 			if (gcontext.state == IUIState_Pressed)
 			{
 				gcontext.grabbed_id = widget_id;
 			}
 		}
+		else if (gcontext.state == IUIState_Pressed)
+		{
+			if (mp.x > start && mp.x < end)
+			{
+				*value = (mp.x - start) / width;
+				return true;
+			}
+		}
 	}
+	
+	theme_switch_to_color(&handle_color);
+	SDL_RenderFillRect(gcontext.renderer, &handle);
 
 	return false;
 }
