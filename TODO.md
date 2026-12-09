@@ -7,7 +7,6 @@ This is what is left so this lib is barely useful
    - [x] Move
 - [x] simple theme
 - [x] Select list
-- [] radio button
 - [] Slider
 - [] Progress bar
 - [] image
@@ -33,4 +32,6 @@ This is what is left so this lib is barely useful
     - [] include images instead of simple colors
     - [] 9-slice
     - [] List buttons
+    - [] Progress Bar
 - [] Animations
+- [] radio button

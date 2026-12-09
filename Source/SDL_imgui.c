@@ -830,4 +830,73 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 	}
 
 	gcontext.current_container->cursor.x -= strw;
+
+	return false;
+}
+
+
+bool IUI_ProgressBar(const char* title, float* value)
+{
+	int widget_id = GenerateStrId(title);
+	IUIWidget* w = GetNewWidgetInSceneGraph(&gcontext, widget_id);
+	position_widget(w);
+
+	int strw = SDL_utf8strlen(title) * 8;
+	float width = 200;
+	w->w = width + strw;
+	w->h = 20;
+	w->y += 10;
+
+	switch_to_text_color();
+
+	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
+
+	float start = w->x + strw + 20;
+	float end = start + width;
+	SDL_RenderLine(gcontext.renderer, start, w->y+4, end, w->y + 4);
+
+	if (value == 0)
+	{
+		return false;
+	}
+
+	*value = SDL_clamp(*value, 0.0f, 1.0f);
+	float handle_center = *value * width;
+	int handle_start = start + handle_center;
+	SDL_FRect handle = {handle_start, w->y-6, 8, 20};
+	SDL_RenderFillRect(gcontext.renderer, &handle);
+
+	if (gcontext.grabbed_id == widget_id)
+	{
+		int movex = gcontext.mouse_move_vector.x;
+		if (movex > 0)
+		{
+			int Breal = 1;
+		}
+		handle.x = SDL_clamp(handle.x + movex, start, end);
+		*value = (handle.x - start) / width;
+
+		SDL_MouseButtonFlags mf = SDL_GetMouseState(0, 0);
+		if ((mf & SDL_BUTTON_LMASK) == 0)
+		{
+			gcontext.grabbed_id = 0;
+			return true;
+		}
+	}
+	else
+	{
+		SDL_FPoint mp;
+		mp.x = gcontext.last_mouse_pos.x;
+		mp.y = gcontext.last_mouse_pos.y;
+
+		if (SDL_PointInRectFloat(&mp, &handle))
+		{
+			if (gcontext.state == IUIState_Pressed)
+			{
+				gcontext.grabbed_id = widget_id;
+			}
+		}
+	}
+
+	return false;
 }

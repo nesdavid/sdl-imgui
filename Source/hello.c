@@ -48,6 +48,7 @@ char str_buff[64] = { 0 };
 
 bool show_quit_window = false;
 int option_selected = 0;
+float master_volume = 0;
 
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void *appstate)
@@ -94,7 +95,12 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
     if (IUI_Select("Select one", &option_selected, options, sizeof(options) / sizeof(options[0])))
     {
-        
+        SDL_Log("Option selected %d", option_selected);
+    }
+
+    if (IUI_ProgressBar("Volume", &master_volume))
+    {
+        SDL_Log("Volume is %f", master_volume);
     }
 
     if (show_quit_window)
