@@ -9,29 +9,30 @@ This is what is left so this lib is barely useful
 - [x] Select list
 - [X] Slider
 - [X] Progress bar
-- [] image
-- [] fonts
-- [] folding panels
-    - [] content masking
-    - [] scroll bars
-- [] Visual studio: read best way to handle project
-    - [] Make a lib
-    - [] Make example(s)
-        - [] check in real SDL environment
-- [] linux port
-    - [] Cmake?
-- [] Check sdl syntax
-- [] text edit v2.0
-    - [] Selection
-    - [] Copy/paste
-- [] Window 2.0
-    - [] Resize
-    - [] modal window
-- [] More than one renderer?
-- [] Theme 2.0
-    - [] include images instead of simple colors
-    - [] 9-slice
-    - [] List buttons
-    - [] Progress Bar
-- [] Animations
-- [] radio button
+- [ ] image
+- [ ] fonts
+- [ ] folding panels
+    - [ ] content masking
+    - [ ] scroll bars
+- [ ] Visual studio: read best way to handle project
+    - [ ] Make a lib
+    - [ ] Make example(s)
+        - [ ] check in real SDL environment
+- [ ] linux port
+    - [ ] Cmake?
+- [ ] Check sdl syntax
+- [ ] Tooltips
+- [ ] text edit v2.0
+    - [ ] Selection
+    - [ ] Copy/paste
+- [ ] Window 2.0
+    - [ ] Resize
+    - [ ] modal window
+- [ ] More than one renderer?
+- [ ] Theme 2.0
+    - [ ] include images instead of simple colors
+    - [ ] 9-slice
+    - [ ] List buttons
+    - [ ] Progress Bar
+- [ ] Animations
+- [ ] radio button

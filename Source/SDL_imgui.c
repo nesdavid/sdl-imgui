@@ -859,6 +859,8 @@ bool IUI_Slider(const char* title, float* value)
 		return false;
 	}
 
+	bool Ret = false;
+
 	*value = SDL_clamp(*value, 0.0f, 1.0f);
 	float handle_center = *value * width;
 	int handle_start = start + handle_center;
@@ -877,7 +879,7 @@ bool IUI_Slider(const char* title, float* value)
 		if ((mf & SDL_BUTTON_LMASK) == 0)
 		{
 			gcontext.grabbed_id = 0;
-			return true;
+			Ret = true;
 		}
 	}
 	else
@@ -896,10 +898,10 @@ bool IUI_Slider(const char* title, float* value)
 		}
 		else if (gcontext.state == IUIState_Pressed)
 		{
-			if (mp.x > start && mp.x < end)
+			if (mp.x > start && mp.x < end && mp.y > w->y && mp.y < w->y + w->h)
 			{
 				*value = (mp.x - start) / width;
-				return true;
+				Ret = true;
 			}
 		}
 	}
@@ -909,7 +911,7 @@ bool IUI_Slider(const char* title, float* value)
 
 	gcontext.current_container->cursor.y += 22;
 
-	return false;
+	return Ret;
 }
 
 
