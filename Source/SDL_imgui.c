@@ -455,6 +455,7 @@ void IUI_PostTick()
 
 	if (possible_hover_id)
 	{
+		SDL_Log("Hovering in %d", possible_hover_id);
 		if (gcontext.state == IUIState_Hover && (button_flags & SDL_BUTTON_LMASK))
 		{
 			//SDL_Log("%d Pressed", possible_hover_id);
@@ -642,6 +643,7 @@ bool IUI_PushButton(const char* str)
 
 			if (gcontext.state == IUIState_Clicked)
 			{
+				SDL_Log("Button clicked [%d]", widget_id);
 				Res = true;
 			}
 		}
@@ -1238,7 +1240,7 @@ bool IUI_Slider(const char* title, float* value)
 			Ret = true;
 		}
 	}
-	else
+	else if (gcontext.hovered_id == widget_id)
 	{
 		SDL_FPoint mp;
 		mp.x = gcontext.last_mouse_pos.x;
@@ -1249,6 +1251,7 @@ bool IUI_Slider(const char* title, float* value)
 			handle_color = gcontext.theme.hover_color;
 			if (gcontext.state == IUIState_Pressed)
 			{
+				SDL_Log("Handle grabbed");
 				gcontext.grabbed_id = widget_id;
 			}
 		}
@@ -1256,6 +1259,7 @@ bool IUI_Slider(const char* title, float* value)
 		{
 			if (mp.x > start && mp.x < end && mp.y > w->y && mp.y < w->y + w->h)
 			{
+				SDL_Log("Pressed on slider bar");
 				*value = (mp.x - start) / width;
 				Ret = true;
 			}
