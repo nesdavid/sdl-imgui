@@ -455,7 +455,6 @@ void IUI_PostTick()
 
 	if (possible_hover_id)
 	{
-		SDL_Log("Hovering in %d", possible_hover_id);
 		if (gcontext.state == IUIState_Hover && (button_flags & SDL_BUTTON_LMASK))
 		{
 			//SDL_Log("%d Pressed", possible_hover_id);
@@ -576,17 +575,11 @@ IUITheme IUI_GetCurrentTheme()
 	return gcontext.theme;
 }
 
-#define USE_RENDER_LIST 1
-
 void IUI_Text(const char* str)
 {
 	//TODO: This has to be a widget
 	SDL_Color c = gcontext.theme.text_color;
 
-#if USE_RENDER_LIST == 0
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	SDL_RenderDebugText(gcontext.renderer, gcontext.current_container->cursor.x, gcontext.current_container->cursor.y, str);
-#else
 	IUIRenderCommand_Text rct = { .x = gcontext.current_container->cursor.x,
 		.y = gcontext.current_container->cursor.y,
 		.str = str
@@ -598,7 +591,7 @@ void IUI_Text(const char* str)
 		.text = rct };
 
 	add_render_command(rc);
-#endif
+
 	gcontext.current_container->cursor.y += 8 + 2;
 }
 
@@ -649,37 +642,24 @@ bool IUI_PushButton(const char* str)
 		}
 	}
 
-#if USE_RENDER_LIST == 0
-	thceme_switch_to_color(&box_color);
-	SDL_RenderRect(gcontext.renderer, &button_rect_outline);
-#else
+
 	IUIRenderCommand_Rect rcr = { button_rect_outline };
 	IUIRenderCommand rc = { .type = IUIRenderCommandType_RectOutline, 
 		.z = gcontext.current_container->z,
 		.color = box_color,
 		.rect = rcr };
 	add_render_command(rc);
-#endif
 
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&gcontext.theme.button_background_color);
-	SDL_RenderFillRect(gcontext.renderer, &button_rect_in);
-#else
 	IUIRenderCommand_Rect rcr2 = { button_rect_in };
 	IUIRenderCommand rc2 = { .type = IUIRenderCommandType_Rect,
 		.z = gcontext.current_container->z,
 		.color = gcontext.theme.button_background_color,
 		.rect = rcr2 };
 	add_render_command(rc2);
-#endif
 
 	int fx = w->x + ((button_w / 2) - (strw / 2));
 	int fy = w->y + ((button_h /2) - (strh/2));
 
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&text_color);
-	SDL_RenderDebugText(gcontext.renderer, fx, fy, str);
-#else
 	IUIRenderCommand_Text rct = { 
 		.x = fx,
 		.y = fy,
@@ -690,8 +670,7 @@ bool IUI_PushButton(const char* str)
 		.color = text_color,
 		.text = rct };
 	add_render_command(rc3);
-#endif
-
+	
 	gcontext.current_container->cursor.y += button_h + 2;
 
 	return Res;
@@ -745,10 +724,6 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		box_color = text_color = gcontext.theme.text_color;
 	}
 
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&box_color);
-	SDL_RenderRect(gcontext.renderer, &box);
-#else
 	IUIRenderCommand_Rect rco = { box };
 	IUIRenderCommand rc = { .type = IUIRenderCommandType_RectOutline, 
 		.z = gcontext.current_container->z,
@@ -756,7 +731,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		.rect = rco
 	};
 	add_render_command(rc);
-#endif
+	
 	if (bool_option && *bool_option)
 	{
 		box.x += 1;
@@ -764,9 +739,6 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		box.w -= 2;
 		box.h -= 2;
 		
-#if USE_RENDER_LIST == 0
-		SDL_RenderFillRect(gcontext.renderer, &box);
-#else
 		IUIRenderCommand_Rect rcfr = { box };
 		IUIRenderCommand rc = { .type = IUIRenderCommandType_RectOutline,
 			.z = gcontext.current_container->z,
@@ -775,13 +747,8 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		};
 
 		add_render_command(rc);
-#endif
 	}
 	
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&text_color);
-	SDL_RenderDebugText(gcontext.renderer, fx, fy, name);
-#else
 	IUIRenderCommand_Text rct = {
 		.x = fx,
 		.y = fy,
@@ -793,7 +760,7 @@ bool IUI_ToogleButton(const char* name, bool* bool_option)
 		.text = rct 
 	};
 	add_render_command(rc2);
-#endif
+	
 	gcontext.current_container->cursor.y += option_h + 2;
 
 	return Res;
@@ -841,10 +808,6 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 		int bar_x = box.x + gcontext.text_cursor_pos * 8;
 		if (gcontext.text_cursor_blinking_timer > BLINKING_TIME / 2.0f)
 		{
-#if USE_RENDER_LIST == 0
-			switch_to_text_color();
-			SDL_RenderLine(gcontext.renderer, bar_x, widget->y + 1, bar_x, widget->y + option_h -2);
-#else
 			IUIRenderCommand_Line rcl = { .x1 = bar_x, 
 				.y1 = widget->y + 1,
 				.x2 = bar_x,
@@ -855,7 +818,6 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 				.color = gcontext.theme.text_color,
 				.line = rcl };
 			add_render_command(rc);
-#endif
 		}
 
 		if (gcontext.text_cursor_blinking_timer <= 0)
@@ -941,16 +903,6 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 		}
 	} 
 
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&text_color);
-	SDL_RenderDebugText(gcontext.renderer, widget->x, widget->y, name);
-
-	theme_switch_to_color(&box_color);
-	SDL_RenderRect(gcontext.renderer, &Box);
-
-	theme_switch_to_color(&text_color);
-	SDL_RenderDebugText(gcontext.renderer, widget->x + strw + 10, widget->y + 4, text);
-#else
 	IUIRenderCommand_Text rct = { .x = widget->x, .y = widget->y,
 		.str = name
 	};
@@ -974,7 +926,6 @@ bool IUI_TextEdit(const char* name, char* text, Uint32 size)
 	rc.color = text_color,
 	rc.z += Z_IN_LAYER_INC;
 	add_render_command(rc);
-#endif
 
 	gcontext.current_container->cursor.y += option_h + 2;
 
@@ -1020,21 +971,6 @@ void IUI_BeginWindow(const char* title)
 	window_rect.w = w->w;
 	window_rect.h = w->h;
 
-#if USE_RENDER_LIST == 0
-	SDL_Color c = gcontext.theme.background_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	SDL_RenderFillRect(gcontext.renderer, &window_rect);
-	c = gcontext.theme.outline_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-	SDL_RenderRect(gcontext.renderer, &window_rect);
-	c = gcontext.theme.text_color;
-	SDL_SetRenderDrawColor(gcontext.renderer, c.r, c.g, c.b, c.a);
-
-	SDL_RenderDebugText(gcontext.renderer, w->x + 2, w->y + 2, title);
-
-#else
-
-
 	IUIRenderCommand_Rect rcr = { window_rect };
 	IUIRenderCommand rc = { .type = IUIRenderCommandType_RectOutline,
 		.z = gcontext.current_container->z,
@@ -1060,7 +996,7 @@ void IUI_BeginWindow(const char* title)
 	rc.color = gcontext.theme.text_color;
 	rc.text = rct;
 	add_render_command(rc);
-#endif
+	
 	gcontext.current_container->cursor.y += 14;
 	gcontext.current_container->cursor.x += 2;
 
@@ -1109,10 +1045,6 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 
 	size_t strw = SDL_utf8strlen(title) * 8;
 
-#if USE_RENDER_LIST == 0
-	switch_to_text_color();
-	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
-#else
 	IUIRenderCommand_Text rct = { .x = w->x,
 		.y = w->y,
 		.str = title
@@ -1123,7 +1055,7 @@ bool IUI_Select(const char* title, int* option_selected, const char** options, i
 		.text = rct
 	};
 	add_render_command(rc);
-#endif
+	
 	if (option_selected == 0)
 	{
 		return false;
@@ -1184,11 +1116,6 @@ bool IUI_Slider(const char* title, float* value)
 	float start = w->x + strw + 20;
 	float end = start + width;
 
-#if USE_RENDER_LIST == 0
-	switch_to_text_color();
-	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
-	SDL_RenderLine(gcontext.renderer, start, w->y+4, end, w->y + 4);
-#else
 	IUIRenderCommand_Text rct = { .x = w->x,
 		.y = w->y,
 		.str = title,
@@ -1209,8 +1136,6 @@ bool IUI_Slider(const char* title, float* value)
 	rc.type = IUIRenderCommandType_Line;
 	rc.line = rcl;
 	add_render_command(rc);
-
-#endif
 
 	if (value == 0)
 	{
@@ -1251,7 +1176,6 @@ bool IUI_Slider(const char* title, float* value)
 			handle_color = gcontext.theme.hover_color;
 			if (gcontext.state == IUIState_Pressed)
 			{
-				SDL_Log("Handle grabbed");
 				gcontext.grabbed_id = widget_id;
 			}
 		}
@@ -1259,24 +1183,19 @@ bool IUI_Slider(const char* title, float* value)
 		{
 			if (mp.x > start && mp.x < end && mp.y > w->y && mp.y < w->y + w->h)
 			{
-				SDL_Log("Pressed on slider bar");
 				*value = (mp.x - start) / width;
 				Ret = true;
 			}
 		}
 	}
 	
-#if USE_RENDER_LIST == 0
-	theme_switch_to_color(&handle_color);
-	SDL_RenderFillRect(gcontext.renderer, &handle);
-#else
 	IUIRenderCommand_Rect rcr = { handle };
 	rc.type = IUIRenderCommandType_Rect;
 	rc.rect = rcr;
 	rc.color = handle_color;
 	rc.z = gcontext.current_container->z + Z_IN_LAYER_INC;
 	add_render_command(rc);
-#endif
+	
 	gcontext.current_container->cursor.y += 22;
 
 	return Ret;
@@ -1293,10 +1212,6 @@ void IUI_ProgressBar(const char* title, float value)
 	w->w = strw + 200;
 	w->h = 20;
 
-#if USE_RENDER_LIST == 0
-	switch_to_text_color();
-	SDL_RenderDebugText(gcontext.renderer, w->x, w->y, title);
-#else
 	IUIRenderCommand_Text rct = { .x = w->x,
 		.y = w->y,
 		.str = title
@@ -1305,13 +1220,10 @@ void IUI_ProgressBar(const char* title, float value)
 		.color = gcontext.theme.text_color,
 		.text = rct };
 	add_render_command(rc);
-#endif
+	
 	float start = w->x + strw + 20;
 	SDL_FRect outline_rect = { start, w->y, 200, 20 };
 
-#if USE_RENDER_LIST == 0
-	SDL_RenderRect(gcontext.renderer, &outline_rect);
-#else
 	IUIRenderCommand_Rect rcr = {outline_rect};
 
 	rc.type = IUIRenderCommandType_RectOutline;
@@ -1319,23 +1231,17 @@ void IUI_ProgressBar(const char* title, float value)
 	rc.color = gcontext.theme.text_color;
 	rc.z = gcontext.current_container->z;
 	add_render_command(rc);
-#endif
 
 	value = SDL_clamp(value, 0, 1);
 
 	float prog_start = start + 2;
 
 	SDL_FRect prog_rect = { prog_start, w->y + 2, value * (200 - 4), 16 };
-#if USE_RENDER_LIST == 0
-	switch_to_hover_color();
-	SDL_RenderFillRect(gcontext.renderer, &prog_rect);
-#else
+	
 	IUIRenderCommand_Rect rcfr = { .rect = prog_rect};
 	rc.type = IUIRenderCommandType_Rect;
 	rc.rect = rcfr;
 	rc.color = gcontext.theme.hover_color;
 	rc.z = gcontext.current_container->z + Z_IN_LAYER_INC;
 	add_render_command(rc);
-#endif
-
 }
