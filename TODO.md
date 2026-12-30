@@ -9,7 +9,7 @@ This is what is left so this lib is barely useful
 - [x] Select list
 - [X] Slider
 - [X] Progress bar
-- [.] image
+- [/] image
 - [ ] fonts
 - [ ] folding panels
     - [ ] content masking
