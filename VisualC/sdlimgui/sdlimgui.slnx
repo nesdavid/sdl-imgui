@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Demo/Demo.vcxproj" Id="07ed23d7-7ed4-41ed-8403-23cf81dad881" />
+  <Project Path="sdlimgui/sdlimgui.vcxproj" Id="e2adb77f-ac0d-4edb-96d4-7e3417453f0d" />
+</Solution>

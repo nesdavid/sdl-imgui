@@ -9,15 +9,14 @@ This is what is left so this lib is barely useful
 - [x] Select list
 - [X] Slider
 - [X] Progress bar
-- [ ] image
+- [.] image
 - [ ] fonts
 - [ ] folding panels
     - [ ] content masking
     - [ ] scroll bars
-- [ ] Visual studio: read best way to handle project
-    - [ ] Make a lib
-    - [ ] Make example(s)
-        - [ ] check in real SDL environment
+- [X] Visual studio: read best way to handle project
+    - [X] Make a lib
+    - [X] Make example(s)
 - [ ] linux port
     - [ ] Cmake?
 - [ ] Check sdl syntax
