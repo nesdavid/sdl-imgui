@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\Source\hello.c">
+    <ClCompile Include="..\..\..\Examples\simple_demo.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

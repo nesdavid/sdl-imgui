@@ -71,7 +71,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>../../../../SDL3-3.4/SDL3-3.4.20/include;$(IncludePath)</IncludePath>
+    <IncludePath>../../../Source;../../../../SDL3-3.4/SDL3-3.4.20/include;$(IncludePath)</IncludePath>
     <LibraryPath>../../../../SDL3-3.4/SDL3-3.4.20/lib/x64;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
@@ -144,7 +144,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\Source\hello.c" />
+    <ClCompile Include="..\..\..\Examples\simple_demo.c" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\sdlimgui\sdlimgui.vcxproj">
